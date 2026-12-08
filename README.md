@@ -1,8 +1,6 @@
-# fastapi_project
+# FastAPI Microservices: ToDo & ShortURL
 
-# FastAPI Microservices: ToDo & Short URL
-
-Два независимых микросервиса на базе **FastAPI** с хранением данных в **SQLite** и контейнеризацией через **Docker** с использованием именованных томов.
+Два микросервиса на **FastAPI**: список задач **ToDo** и сокращение ссылок **ShortURL**. Данные хранятся в SQLite. Для запуска используется Docker, а для сохранения данных - именованные тома.
 
 ## Структура проекта
 
@@ -14,134 +12,104 @@
     * Dockerfile
     * main.py
     * requirements.txt
+* .gitignore
 * README.md
-
 
 ## Образы на Docker Hub
 
-* **ToDo-сервис:** [berdmikhail/todo-service](https://hub.docker.com/r/berdmikhail/todo-service)
-* **Сервис сокращения ссылок:** [berdmikhail/shorturl-service](https://hub.docker.com/r/berdmikhail/shorturl-service)
+* **ToDo:** [berdmikhail/todo-service](https://hub.docker.com/r/berdmikhail/todo-service)
+* **ShortURL:** [berdmikhail/shorturl-service](https://hub.docker.com/r/berdmikhail/shorturl-service)
 
 ---
 
 ## Запуск через Docker
 
-### 1. Создание именованных томов для сохранения баз данных
+### Создание томов
+
 ```bash
 docker volume create todo_data
 docker volume create shorturl_data
 ```
 
-### 2. Запуск готовых образов из Docker Hub
+### Сборка образов
+
+Если нужно самостоятельно собрать образы, выполнить из корневой папки проекта:
+
+```bash
+docker build -t berdmikhail/todo-service:latest ToDo/
+docker build -t berdmikhail/shorturl-service:latest ShortURL/
+```
+
+### Запуск контейнеров
+
 ```bash
 docker run -d --name todo_service -p 8000:80 -v todo_data:/app/data berdmikhail/todo-service:latest
 docker run -d --name shorturl_service -p 8001:80 -v shorturl_data:/app/data berdmikhail/shorturl-service:latest
 ```
 
-### 3. Локальная сборка образов (не обязательно)
-```bash
-docker build -t berdmikhail/todo-service:latest todo_app/
-docker build -t berdmikhail/shorturl-service:latest ShortURL/
-```
+### Проверка контейнеров
 
-### 4. Проверка статуса и просмотр логов
-
-Проверить, что оба контейнера запущены и работают:
 ```bash
 docker ps
-```
-
-Посмотреть логи сервисов (удобно для отладки запросов и проверки инициализации SQLite):
-```bash
 docker logs todo_service
 docker logs shorturl_service
 ```
 
-Просмотр логов в реальном времени (выход по `Ctrl+C`):
-```bash
-docker logs -f todo_service
-```
+### Перезапуск контейнеров
 
-### 5. Перезапуск и проверка сохранения данных
-
-Перезапустить контейнеры без потери данных в SQLite:
 ```bash
 docker restart todo_service shorturl_service
 ```
 
-Проверить список подключённых именованных томов и их расположение:
-```bash
-docker volume ls
-docker volume inspect todo_data shorturl_data
-```
+Данные SQLite сохраняются в именованных томах после перезапуска и удаления контейнеров, если сами тома не удаляются.
 
-### 6. Обновление образов из Docker Hub
+### Остановка контейнеров
 
-Если на Docker Hub загружена новая версия образов, скачайте её и пересоздайте контейнеры (данные в томах сохранятся):
-```bash
-docker pull berdmikhail/todo-service:latest
-docker pull berdmikhail/shorturl-service:latest
-
-docker rm -f todo_service shorturl_service
-
-docker run -d --name todo_service -p 8000:80 -v todo_data:/app/data berdmikhail/todo-service:latest
-docker run -d --name shorturl_service -p 8001:80 -v shorturl_data:/app/data berdmikhail/shorturl-service:latest
-```
-
-### 7. Остановка и очистка окружения
-
-Временно остановить контейнеры (их можно снова запустить через `docker start todo_service shorturl_service`):
 ```bash
 docker stop todo_service shorturl_service
 ```
 
-Остановить и удалить контейнеры (базы данных в томах останутся):
-```bash
-docker rm -f todo_service shorturl_service
-```
-
-Полная очистка вместе с базами данных и локальными образами:
-```bash
-docker rm -f todo_service shorturl_service
-docker volume rm todo_data shorturl_data
-docker rmi berdmikhail/todo-service:latest berdmikhail/shorturl-service:latest
-```
 ---
 
-## Локальный запуск (без Docker)
+## Локальный запуск без Docker
 
-Для запуска каждого сервиса откройте отдельный терминал, перейдите в директорию нужного приложения, установите зависимости и запустите Uvicorn.
+Для каждого сервиса необходимо открыть отдельный терминал в корневой папке проекта. Перед локальным запуском нужно остановить Docker-контейнеры, если они занимают порты 8000 и 8001.
 
-### ToDo-сервис (порт 8000)
+### ToDo
+
 ```bash
 cd ToDo
 pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000
+uvicorn main:app --port 8000
 ```
 
-### Сервис сокращения URL (порт 8001)
+### ShortURL
+
 ```bash
 cd ShortURL
 pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8001
+uvicorn main:app --port 8001
 ```
 
 ---
 
-## Документация API и эндпоинты
+## Документация API
 
 После запуска интерактивная документация Swagger UI доступна по адресам:
-* **ToDo-сервис:** http://localhost:8000/docs
-* **Short URL:** http://localhost:8001/docs
 
-### ToDo-сервис
-* `POST /items` — создание новой задачи
-* `GET /items` — получение списка всех задач
-* `GET /items/{item_id}` — получение задачи по ID
-* `PUT /items/{item_id}` — обновление задачи по ID
-* `DELETE /items/{item_id}` — удаление задачи по ID
+* **ToDo:** http://localhost:8000/docs
+* **ShortURL:** http://localhost:8001/docs
 
-### Сервис сокращения URL
-* `POST /shorten` — создание короткой ссылки из полного URL
-* `GET /{short_id}` — перенаправление на исходный URL
-* `GET /stats/{short_id}` — получение информации о сокращённой ссылке
+### ToDo
+
+* `POST /items` - создание новой задачи
+* `GET /items` - получение списка всех задач
+* `GET /items/{item_id}` - получение задачи по ID
+* `PUT /items/{item_id}` - обновление задачи по ID
+* `DELETE /items/{item_id}` - удаление задачи по ID
+
+### ShortURL
+
+* `POST /shorten` - создание короткой ссылки из полного URL
+* `GET /{short_id}` - перенаправление на исходный URL
+* `GET /stats/{short_id}` - получение информации о сокращённой ссылке
