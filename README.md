@@ -6,18 +6,16 @@
 
 ## Структура проекта
 
-```text
-.
-├── ToDo/
-│   ├── Dockerfile
-│   ├── main.py
-│   └── requirements.txt
-├── ShortURL/
-│   ├── Dockerfile
-│   ├── main.py
-│   └── requirements.txt
-└── README.md
-```
+* ToDo/
+    * Dockerfile
+    * main.py
+    * requirements.txt
+* ShortURL/
+    * Dockerfile
+    * main.py
+    * requirements.txt
+* README.md
+
 
 ## Образы на Docker Hub
 
